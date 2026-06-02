@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>风险监测平台 - 员工能力档案</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 左侧菜单栏 */
+        .sidebar {
+            width: 220px;
+            background: linear-gradient(135deg, #1976d2 0%, #0d47a1 100%);
+            color: white;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .menu-container {
+            flex: 1;
+            padding: 10px 0;
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .menu-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .menu-item.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-left-color: #42a5f5;
+        }
+
+        .menu-item .menu-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-item .menu-title .arrow {
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .menu-item.expanded .menu-title .arrow {
+            transform: rotate(90deg);
+        }
+
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .menu-item.expanded .submenu {
+            max-height: 200px;
+        }
+
+        .submenu-item {
+            padding: 10px 20px 10px 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .submenu-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .submenu-item.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #90caf9;
+            border-left: 3px solid #42a5f5;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .top-header {
+            background: linear-gradient(135deg, #1976d2 0%, #0d47a1 100%);
+            color: white;
+            padding: 12px 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .breadcrumb {
+            font-size: 0.95rem;
+        }
+
+        .breadcrumb span {
+            opacity: 0.8;
+        }
+
+        .breadcrumb .current {
+            opacity: 1;
+            font-weight: bold;
+        }
+
+        .user-info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 内容容器 */
+        .content-container {
+            flex: 1;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow: hidden;
+        }
+
+        /* 上半部分布局 */
+        .upper-section {
+            display: flex;
+            gap: 15px;
+            height: 45%;
+            min-height: 0;
+        }
+
+        /* 我的优势能力 */
+        .advantages-section {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .section-title {
+            color: #1976d2;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            border-bottom: 2px solid #1976d2;
+            padding-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            overflow-y: auto;
+            flex: 1;
+            padding: 5px;
+        }
+
+        .tag {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            color: #1565c0;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .tag:hover {
+            background: linear-gradient(135deg, #1976d2, #1565c0);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(25, 118, 210, 0.3);
+        }
+
+        .tag.purple {
+            background: linear-gradient(135deg, #f3e5f5, #e1bee7);
+            color: #7b1fa2;
+        }
+
+        .tag.purple:hover {
+            background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+            color: white;
+        }
+
+        .tag.green {
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+            color: #2e7d32;
+        }
+
+        .tag.green:hover {
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: white;
+        }
+
+        .tag.orange {
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+            color: #e65100;
+        }
+
+        .tag.orange:hover {
+            background: linear-gradient(135deg, #ff9800, #e65100);
+            color: white;
+        }
+
+        .tag.teal {
+            background: linear-gradient(135deg, #e0f2f1, #b2dfdb);
+            color: #00695c;
+        }
+
+        .tag.teal:hover {
+            background: linear-gradient(135deg, #009688, #00695c);
+            color: white;
+        }
+
+        /* 我的职业规划 */
+        .career-section {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            flex: 1;
+            padding: 5px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #e3f2fd;
+            flex-shrink: 0;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .card h3 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .card p {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .card-tag {
+            background-color: #e3f2fd;
+            color: #1976d2;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        /* 下半部分：员工信息 */
+        .user-info-section {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            gap: 15px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 用户照片区域 */
+        .user-photo-area {
+            width: 160px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 10px;
+        }
+
+        .photo-placeholder {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+        }
+
+        .photo-placeholder svg {
+            width: 45px;
+            height: 45px;
+            fill: white;
+        }
+
+        .user-name {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #1976d2;
+            margin-bottom: 3px;
+        }
+
+        .user-position {
+            font-size: 0.8rem;
+            color: #666;
+            text-align: center;
+        }
+
+        /* 可拖拽内容区域 */
+        .draggable-content {
+            flex: 1;
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            cursor: grab;
+            min-height: 0;
+            padding: 5px;
+        }
+
+        .draggable-content:active {
+            cursor: grabbing;
+        }
+
+        /* 技能云图 */
+        .skill-cloud-section {
+            flex-shrink: 0;
+            width: 380px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cloud-shape {
+            flex: 1;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 50%, #90caf9 100%);
+            border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
+            padding: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cloud-shape::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: -30px;
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+        }
+
+        .cloud-shape::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+        }
+
+        .cloud-tag {
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .cloud-tag.c1 { color: #1565c0; font-size: 1.2rem; font-weight: bold; }
+        .cloud-tag.c2 { color: #7b1fa2; font-size: 1rem; }
+        .cloud-tag.c3 { color: #2e7d32; font-size: 1.1rem; }
+        .cloud-tag.c4 { color: #e65100; font-size: 0.9rem; }
+        .cloud-tag.c5 { color: #c62828; font-size: 1.3rem; font-weight: bold; }
+        .cloud-tag.c6 { color: #00838f; font-size: 0.95rem; }
+        .cloud-tag.c7 { color: #4e342e; font-size: 1.05rem; }
+        .cloud-tag.c8 { color: #37474f; font-size: 0.85rem; }
+        .cloud-tag.c9 { color: #6a1b9a; font-size: 1.15rem; }
+        .cloud-tag.c10 { color: #00695c; font-size: 0.9rem; }
+
+        .cloud-tag:hover {
+            transform: scale(1.15);
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 工作经历时光轴 */
+        .timeline-section {
+            flex-shrink: 0;
+            min-width: 550px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timeline-header {
+            color: #1976d2;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            border-bottom: 2px solid #1976d2;
+            padding-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .horizontal-timeline {
+            flex: 1;
+            position: relative;
+            padding: 15px 0;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .timeline-track {
+            position: absolute;
+            top: 35px;
+            left: 20px;
+            right: 20px;
+            height: 3px;
+            background: linear-gradient(90deg, #1976d2, #42a5f5, #90caf9);
+            border-radius: 2px;
+        }
+
+        .timeline-items {
+            display: flex;
+            gap: 25px;
+            position: relative;
+            z-index: 1;
+            padding: 0 15px;
+        }
+
+        .timeline-item {
+            flex-shrink: 0;
+            width: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .timeline-dot {
+            width: 14px;
+            height: 14px;
+            background-color: #1976d2;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px #1976d2;
+            margin-bottom: 12px;
+        }
+
+        .timeline-content {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-top: 3px solid #1976d2;
+            text-align: center;
+            width: 100%;
+        }
+
+        .timeline-item .date {
+            color: #1976d2;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+        }
+
+        .timeline-item .company {
+            color: #333;
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        .timeline-item .position {
+            color: #666;
+            font-size: 0.75rem;
+            margin-bottom: 6px;
+        }
+
+        .timeline-item .description {
+            color: #555;
+            font-size: 0.7rem;
+            line-height: 1.3;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 180px;
+            }
+            
+            .upper-section {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .user-info-section {
+                flex-direction: column;
+            }
+            
+            .user-photo-area {
+                width: 100%;
+                flex-direction: row;
+                gap: 15px;
+            }
+            
+            .draggable-content {
+                flex-direction: column;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+            
+            .skill-cloud-section {
+                width: 100%;
+            }
+            
+            .timeline-section {
+                min-width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+                height: auto;
+            }
+            
+            .sidebar-header {
+                padding: 10px;
+                border-bottom: none;
+                border-right: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            
+            .menu-container {
+                display: flex;
+                align-items: center;
+                padding: 0 10px;
+            }
+            
+            .menu-item {
+                padding: 10px 15px;
+                border-left: none;
+                border-bottom: 3px solid transparent;
+            }
+            
+            .submenu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: #1a237e;
+            }
+            
+            .card-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #bbdefb;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #90caf9;
+        }
+    </style>
+</head>
+<body>
+    <!-- 左侧菜单栏 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>风险监测平台</h1>
+        </div>
+        <div class="menu-container">
+            <div class="menu-item expanded active">
+                <div class="menu-title">
+                    <span>集约化管理</span>
+                    <span class="arrow">▶</span>
+                </div>
+                <div class="submenu">
+                    <div class="submenu-item active">员工能力档案</div>
+                    <div class="submenu-item">其他功能1</div>
+                    <div class="submenu-item">其他功能2</div>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="menu-title">
+                    <span>数据分析</span>
+                    <span class="arrow">▶</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="menu-title">
+                    <span>风险预警</span>
+                    <span class="arrow">▶</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="menu-title">
+                    <span>系统设置</span>
+                    <span class="arrow">▶</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+        <!-- 顶部导航栏 -->
+        <div class="top-header">
+            <div class="breadcrumb">
+                <span>集约化管理</span> / <span class="current">员工能力档案</span>
+            </div>
+            <div class="user-info-header">
+                <div class="user-avatar-small">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                </div>
+                <span>张工程师</span>
+            </div>
+        </div>
+
+        <!-- 内容容器 -->
+        <div class="content-container">
+            <!-- 上半部分 -->
+            <div class="upper-section">
+                <!-- 我的优势能力 -->
+                <div class="advantages-section">
+                    <div class="section-title">我的优势能力</div>
+                    <div class="tag-container">
+                        <span class="tag">JavaScript</span>
+                        <span class="tag purple">React</span>
+                        <span class="tag green">Vue.js</span>
+                        <span class="tag">Node.js</span>
+                        <span class="tag orange">TypeScript</span>
+                        <span class="tag teal">HTML5</span>
+                        <span class="tag">CSS3</span>
+                        <span class="tag purple">Webpack</span>
+                        <span class="tag green">Git</span>
+                        <span class="tag orange">Docker</span>
+                        <span class="tag teal">AWS</span>
+                        <span class="tag">MongoDB</span>
+                        <span class="tag purple">PostgreSQL</span>
+                        <span class="tag green">Redis</span>
+                        <span class="tag orange">GraphQL</span>
+                        <span class="tag teal">REST API</span>
+                        <span class="tag">微服务</span>
+                        <span class="tag purple">敏捷开发</span>
+                        <span class="tag green">测试驱动开发</span>
+                        <span class="tag orange">持续集成</span>
+                        <span class="tag teal">性能优化</span>
+                        <span class="tag">响应式设计</span>
+                    </div>
+                </div>
+
+                <!-- 我的职业规划 -->
+                <div class="career-section">
+                    <div class="section-title">我的职业规划</div>
+                    <div class="card-container">
+                        <div class="card">
+                            <h3>技术专家路线</h3>
+                            <p>深入研究前端架构和性能优化，成为团队技术核心。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">架构设计</span>
+                                <span class="card-tag">性能优化</span>
+                                <span class="card-tag">技术攻关</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>技术管理路线</h3>
+                            <p>带领技术团队，负责项目规划和技术决策。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">团队管理</span>
+                                <span class="card-tag">项目管理</span>
+                                <span class="card-tag">人才培养</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>全栈发展路线</h3>
+                            <p>扩展技术栈到后端和移动端，成为全栈工程师。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">后端开发</span>
+                                <span class="card-tag">移动端开发</span>
+                                <span class="card-tag">产品设计</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>技术创业路线</h3>
+                            <p>积累技术经验，未来创立技术公司。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">创业精神</span>
+                                <span class="card-tag">商业思维</span>
+                                <span class="card-tag">行业洞察</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>技术培训师</h3>
+                            <p>将技术经验传授给更多人，成为技术顾问。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">技术分享</span>
+                                <span class="card-tag">培训能力</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>架构师路线</h3>
+                            <p>专注系统架构设计，解决复杂技术问题。</p>
+                            <div class="card-tags">
+                                <span class="card-tag">系统设计</span>
+                                <span class="card-tag">技术选型</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下半部分：员工信息 -->
+            <div class="user-info-section">
+                <!-- 用户照片区域 -->
+                <div class="user-photo-area">
+                    <div class="photo-placeholder">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                    </div>
+                    <div class="user-name">张工程师</div>
+                    <div class="user-position">高级前端工程师</div>
+                </div>
+
+                <!-- 可拖拽内容区域 -->
+                <div class="draggable-content" id="draggableContent">
+                    <!-- 技能云图 -->
+                    <div class="skill-cloud-section">
+                        <div class="cloud-shape">
+                            <span class="cloud-tag c5">JavaScript</span>
+                            <span class="cloud-tag c1">React</span>
+                            <span class="cloud-tag c3">Vue.js</span>
+                            <span class="cloud-tag c9">Node.js</span>
+                            <span class="cloud-tag c2">TypeScript</span>
+                            <span class="cloud-tag c6">HTML5</span>
+                            <span class="cloud-tag c4">CSS3</span>
+                            <span class="cloud-tag c8">Webpack</span>
+                            <span class="cloud-tag c10">Git</span>
+                            <span class="cloud-tag c7">Docker</span>
+                            <span class="cloud-tag c5">AWS</span>
+                            <span class="cloud-tag c1">MongoDB</span>
+                            <span class="cloud-tag c3">PostgreSQL</span>
+                            <span class="cloud-tag c9">Redis</span>
+                            <span class="cloud-tag c2">GraphQL</span>
+                            <span class="cloud-tag c6">REST API</span>
+                        </div>
+                    </div>
+
+                    <!-- 工作经历时光轴 -->
+                    <div class="timeline-section">
+                        <div class="timeline-header">工作经历时光轴</div>
+                        <div class="horizontal-timeline">
+                            <div class="timeline-track"></div>
+                            <div class="timeline-items">
+                                <div class="timeline-item">
+                                    <div class="timeline-dot"></div>
+                                    <div class="timeline-content">
+                                        <div class="date">2022年至今</div>
+                                        <div class="company">科技创新有限公司</div>
+                                        <div class="position">高级前端工程师</div>
+                                        <div class="description">负责核心产品前端架构，带领5人团队。</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-dot"></div>
+                                    <div class="timeline-content">
+                                        <div class="date">2020-2022年</div>
+                                        <div class="company">互联网科技公司</div>
+                                        <div class="position">前端开发工程师</div>
+                                        <div class="description">参与电商平台开发，优化加载速度30%。</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-dot"></div>
+                                    <div class="timeline-content">
+                                        <div class="date">2018-2020年</div>
+                                        <div class="company">软件开发公司</div>
+                                        <div class="position">初级前端开发</div>
+                                        <div class="description">负责官网和内部系统前端开发。</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-dot"></div>
+                                    <div class="timeline-content">
+                                        <div class="date">2016-2018年</div>
+                                        <div class="company">创业公司</div>
+                                        <div class="position">全栈开发实习生</div>
+                                        <div class="description">参与多个Web项目全栈开发。</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 左侧菜单交互
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(i => {
+                    if (i !== this) i.classList.remove('expanded');
+                });
+                if (this.querySelector('.submenu')) {
+                    this.classList.toggle('expanded');
+                }
+            });
+        });
+
+        // 拖拽功能
+        const draggableContent = document.getElementById('draggableContent');
+        let isDragging = false;
+        let startX;
+        let scrollLeft;
+
+        draggableContent.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.pageX - draggableContent.offsetLeft;
+            scrollLeft = draggableContent.scrollLeft;
+            draggableContent.style.cursor = 'grabbing';
+        });
+
+        document.addEventListener('mouseleave', () => {
+            isDragging = false;
+            draggableContent.style.cursor = 'grab';
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            draggableContent.style.cursor = 'grab';
+        });
+
+        draggableContent.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            const x = e.pageX - draggableContent.offsetLeft;
+            const walk = (x - startX) * 2;
+            draggableContent.scrollLeft = scrollLeft - walk;
+        });
+
+        // 触摸设备支持
+        draggableContent.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            startX = e.touches[0].pageX - draggableContent.offsetLeft;
+            scrollLeft = draggableContent.scrollLeft;
+        });
+
+        draggableContent.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        draggableContent.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            const x = e.touches[0].pageX - draggableContent.offsetLeft;
+            const walk = (x - startX) * 2;
+            draggableContent.scrollLeft = scrollLeft - walk;
+        });
+    </script>
+</body>
+</html>
